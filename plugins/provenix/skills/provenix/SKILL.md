@@ -11,7 +11,7 @@ Provenix holds every new npm package version in quarantine, scans it, and lets a
 
 1. Find the Provenix MCP namespace (`plugin-provenix-provenix`, `user-provenix`, or `provenix`) via `GetDynamicTools`.
 2. If the namespace reports `needsAuth`, call `mcp_auth` with `{}` so the user can sign in with OAuth 2.1 in their browser.
-3. Start with `provenix_context`: who you act as, the user's workspaces and roles, and what is waiting (queue size, needs review, expedited requests, unread alerts).
+3. Start with `provenix_context`: who you act as, the user's workspaces and roles, and what is waiting (queue size, needs review, expedited requests, unread alerts by type, and client tokens never used or unused past their lifetime, which the user should delete or rotate on the console's Clients page).
 4. With more than one workspace, pass `workspace` (slug or id) on every call. `provenix_help` lists the tools, or one tool with `name`.
 
 ## 2. Workflows
