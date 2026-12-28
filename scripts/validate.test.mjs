@@ -12,7 +12,7 @@ const REPO_ROOT = path.resolve(
   ".."
 );
 
-test("stackhouse-cloud/cursor-plugins repository passes validation and ships quizletto + tixanto + cordo + provenix", async () => {
+test("stackhouse-cloud/cursor-plugins repository passes validation and ships quizletto + tixanto + cordo + provenix + uptacular", async () => {
   const result = await validateMarketplaceRepo(REPO_ROOT);
   assert.deepEqual(result.errors, []);
   assert.equal(result.valid, true);
@@ -209,6 +209,55 @@ test("stackhouse-cloud/cursor-plugins repository passes validation and ships qui
       .catch(() => false),
     "expected plugins/provenix/LICENSE"
   );
+
+  const uptacularEntry = marketplace.plugins.find((p) => p.name === "uptacular");
+  assert.ok(uptacularEntry, "expected uptacular entry in marketplace.json");
+  assert.equal(uptacularEntry.source, "uptacular");
+
+  const uptacularManifest = JSON.parse(
+    await fs.readFile(
+      path.join(
+        REPO_ROOT,
+        "plugins",
+        "uptacular",
+        ".cursor-plugin",
+        "plugin.json"
+      ),
+      "utf8"
+    )
+  );
+  assert.equal(uptacularManifest.category, "productivity");
+  assert.equal(uptacularManifest.author?.email, "privacy@captionworks.com");
+  assert.equal(
+    uptacularManifest.variables,
+    undefined,
+    "uptacular uses OAuth 2.1 and should not require plugin variables"
+  );
+
+  const uptacularMcp = JSON.parse(
+    await fs.readFile(
+      path.join(REPO_ROOT, "plugins", "uptacular", "mcp.json"),
+      "utf8"
+    )
+  );
+  assert.equal(uptacularMcp.mcpServers?.uptacular?.type, "http");
+  assert.equal(
+    uptacularMcp.mcpServers?.uptacular?.url,
+    "https://www.uptacular.cloud/v1/mcp"
+  );
+  assert.equal(
+    uptacularMcp.mcpServers?.uptacular?.headers,
+    undefined,
+    "uptacular uses OAuth 2.1 and should not set static auth headers"
+  );
+
+  assert.ok(
+    await fs
+      .access(path.join(REPO_ROOT, "plugins", "uptacular", "LICENSE"))
+      .then(() => true)
+      .catch(() => false),
+    "expected plugins/uptacular/LICENSE"
+  );
 });
 
 test("validator rejects common Cursor marketplace pitfalls", async () => {
@@ -329,6 +378,27 @@ test("validator rejects common Cursor marketplace pitfalls", async () => {
     assert.ok(
       schemaNoise.errors.some((e) => e.includes("lowercase kebab-case")),
       "should reject Title Case category values"
+    );
+
+    // Reject an Uptacular key committed in place of OAuth sign-in
+    await fs.writeFile(
+      path.join(tmpDir, "plugins", "demo", "mcp.json"),
+      JSON.stringify({
+        mcpServers: {
+          demo: {
+            type: "http",
+            url: "https://example.com/mcp",
+            headers: { Authorization: "Bearer upt_notarealkey123" },
+          },
+        },
+      })
+    );
+
+    const leakedKey = await validateMarketplaceRepo(tmpDir);
+    assert.equal(leakedKey.valid, false);
+    assert.ok(
+      leakedKey.errors.some((e) => e.includes("hardcoded credential")),
+      "should reject an upt_ key in mcp.json"
     );
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });

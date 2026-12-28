@@ -29,6 +29,11 @@
       "name": "provenix",
       "source": "provenix",
       "description": "Work the npm quarantine queue, investigate versions and their blast radius, and review packages in Provenix from Cursor."
+    },
+    {
+      "name": "uptacular",
+      "source": "uptacular",
+      "description": "Manage status pages, monitors, incidents, and alerts in Uptacular from Cursor."
     }
   ]
 }
